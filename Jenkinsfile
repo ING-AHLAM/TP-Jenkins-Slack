@@ -3,11 +3,13 @@
 //  Pipeline déclaratif : Checkout -> Build -> Test -> Package -> Notification
 //
 //  Prérequis Jenkins :
-//    - Plugin "Docker Pipeline" (agent docker)
-//    - Plugin "JUnit" et "Timestamper"
-//    - Un credential de type "Secret text" nommé "slack-webhook-url"
-//      contenant l'URL du Slack Incoming Webhook
-//      (https://hooks.slack.com/services/...)
+//    - Plugins : Docker Pipeline, JUnit, Timestamper, Slack Notification
+//    - Slack (Manage Jenkins > System > Slack) :
+//        * Credential : Secret text contenant le Bot User OAuth Token (xoxb-...)
+//          de l'application Slack "Jenkins CI"
+//        * Default channel / member id : devops
+//    - L'application Slack doit être invitée dans le canal (/invite @Jenkins CI)
+//      avec le scope bot "chat:write"
 // ============================================================================
 
 pipeline {
@@ -34,7 +36,7 @@ pipeline {
 
     environment {
         APP_NAME      = 'tp-jenkins-slack'
-        SLACK_CRED_ID = 'slack-webhook-url'
+        SLACK_CHANNEL = 'devops'
     }
 
     stages {
@@ -107,39 +109,25 @@ pipeline {
 }
 
 /**
- * Envoie un message Slack via un Incoming Webhook.
- * L'URL du webhook est lue depuis le credential Jenkins "slack-webhook-url"
- * afin qu'elle n'apparaisse jamais en clair dans le Jenkinsfile.
+ * Envoie une notification Slack via le plugin "Slack Notification" (étape slackSend).
+ * Le Bot User OAuth Token et le canal par défaut sont lus dans la configuration
+ * globale de Jenkins (Manage Jenkins > System > Slack) : aucun secret n'apparaît
+ * dans ce Jenkinsfile.
  */
 def notifySlack(String status, String color, String emoji) {
     // Une erreur de notification ne doit pas faire échouer un build réussi.
     catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
-        withCredentials([string(credentialsId: env.SLACK_CRED_ID ?: 'slack-webhook-url', variable: 'SLACK_WEBHOOK_URL')]) {
-            def branch = (env.GIT_BRANCH ?: 'inconnue').replaceFirst('^origin/', '')
-            def duration = currentBuild.durationString.replace(' and counting', '')
-            def payload = """{
-  "text": "${emoji} *${status}* — ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-  "attachments": [
-    {
-      "color": "${color}",
-      "fields": [
-        { "title": "Projet",  "value": "${env.JOB_NAME}",              "short": true },
-        { "title": "Build",   "value": "#${env.BUILD_NUMBER}",        "short": true },
-        { "title": "Branche", "value": "${branch}",                   "short": true },
-        { "title": "Durée",   "value": "${duration}", "short": true },
-        { "title": "Jenkins", "value": "<${env.BUILD_URL}|Ouvrir le build>", "short": false }
-      ]
-    }
-  ]
-}"""
-            writeFile file: 'slack-payload.json', text: payload
-            sh '''
-                set -e
-                response=$(curl -sS --fail-with-body -X POST \
-                    -H 'Content-Type: application/json' \
-                    --data @slack-payload.json "$SLACK_WEBHOOK_URL")
-                echo "Réponse Slack : $response"
-            '''
-        }
+        def branch = (env.GIT_BRANCH ?: 'inconnue').replaceFirst('^origin/', '')
+        def duration = currentBuild.durationString.replace(' and counting', '')
+        def message = """${emoji} *${status}* — ${env.JOB_NAME} #${env.BUILD_NUMBER}
+            |Projet : ${env.JOB_NAME}  |  Build : #${env.BUILD_NUMBER}
+            |Branche : ${branch}  |  Durée : ${duration}
+            |<${env.BUILD_URL}|Ouvrir le build>""".stripMargin()
+        slackSend(
+            channel: env.SLACK_CHANNEL,
+            color: color,
+            message: message,
+            failOnError: false
+        )
     }
 }

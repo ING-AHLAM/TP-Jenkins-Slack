@@ -34,10 +34,11 @@ Mettre en place une chaîne d'intégration continue avec Jenkins qui :
                                                    │ 1. compile
                                                    │ 2. test (JUnit)
                                                    │ 3. package (JAR)
-                                                   │ 4. POST JSON (Incoming Webhook)
+                                                   │ 4. slackSend() → Slack Web API
                                                    ▼
                                     ┌──────────────────────────────┐
-                                    │  Slack — canal #jenkins-ci   │
+                                    │  Slack — canal #devops       │
+                                    │  (application « Jenkins CI »)│
                                     └──────────────────────────────┘
 ```
 
@@ -66,24 +67,30 @@ TP-Jenkins-Slack/
 | Docker | Conteneur Jenkins `myjenkins` (`jenkins/jenkins:2.528.2-jdk21`) |
 | Jenkins | 2.528.2 — plugins *Docker Pipeline*, *JUnit*, *Timestamper*, *Slack Notification* |
 | Image agent | `maven:3.9.9-eclipse-temurin-21` |
-| Compte Slack | Un workspace + une app Slack avec *Incoming Webhooks* activé |
+| Compte Slack | Un workspace + une application Slack « Jenkins CI » (bot avec le scope `chat:write`) |
 
 ---
 
 ## 4. Configuration Slack
 
-1. Créer une app Slack sur https://api.slack.com/apps → **Create New App** → *From scratch*.
-2. Activer **Incoming Webhooks** (toggle *On*), puis **Add New Webhook to Workspace**.
-3. Choisir le canal cible (ex. `#jenkins-ci`) et autoriser l'application.
-4. Copier l'URL générée : `https://hooks.slack.com/services/T.../B.../XXXX`.
+1. Créer une application Slack sur https://api.slack.com/apps → **Create New App** → *From scratch*
+   (nom : `Jenkins CI`, workspace du TP).
+2. **OAuth & Permissions** → *Bot Token Scopes* → ajouter `chat:write`.
+3. **Install App** → *Install to Workspace* → autoriser → copier le **Bot User OAuth Token**
+   (`xoxb-...`).
+4. Dans Slack, inviter le bot dans le canal cible : `/invite @Jenkins CI`.
 5. Dans Jenkins : **Manage Jenkins → Credentials → System → Global credentials → Add Credentials**
    - Kind : **Secret text**
-   - ID : `slack-webhook-url`
-   - Secret : l'URL du webhook Slack
-   - Description : `Slack Incoming Webhook URL`
+   - Secret : le Bot User OAuth Token `xoxb-...`
+   - ID / Description : `Slack`
+6. Dans Jenkins : **Manage Jenkins → System → Slack**
+   - Credential : sélectionner le credential créé à l'étape 5
+   - Default channel / member id : `devops`
+   - Workspace : sous-domaine du workspace (ex. `mon-workspace` pour `mon-workspace.slack.com`)
 
-Le Jenkinsfile lit ce credential via `withCredentials([string(...)])` : l'URL n'est jamais
-écrite en clair dans le code ni affichée dans les logs.
+Le token reste stocké (chiffré) dans Jenkins : il n'apparaît jamais dans le Jenkinsfile
+ni dans les logs. Le pipeline utilise l'étape `slackSend` du plugin *Slack Notification*,
+qui lit cette configuration globale.
 
 ---
 
@@ -104,6 +111,12 @@ pipeline {
         // unstable, aborted, always ...
     }
 }
+
+def notifySlack(String status, String color, String emoji) {
+    catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+        slackSend(channel: env.SLACK_CHANNEL, color: color, message: message, failOnError: false)
+    }
+}
 ```
 
 Le détail complet se trouve dans le fichier [`Jenkinsfile`](./Jenkinsfile).
@@ -114,8 +127,8 @@ notification Slack rouge (`FAILURE`). C'est ce qui permet d'obtenir la capture 6
 sans casser le code.
 
 ```bash
-# Build normal (succès)
-curl -X POST "http://localhost:8080/job/TP-Jenkins-Slack/buildWithParameters?SIMULATE_FAILURE=false" \
+# Build normal (succès) — ou simplement "Build Now" dans l'interface Jenkins
+curl -X POST "http://localhost:8080/job/TP-Jenkins-Slack/build?delay=0sec" \
      --user "<user>:<api-token>"
 
 # Build avec échec simulé (notification Slack rouge)
