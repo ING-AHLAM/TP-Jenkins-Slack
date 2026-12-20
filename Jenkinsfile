@@ -101,7 +101,7 @@ pipeline {
 def notifySlack(String status, String color, String emoji) {
     // Une erreur de notification ne doit pas faire échouer un build réussi.
     catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
-        withCredentials([string(credentialsId: env.SLACK_CRED_ID, variable: 'SLACK_WEBHOOK_URL')]) {
+        withCredentials([string(credentialsId: env.SLACK_CRED_ID ?: 'slack-webhook-url', variable: 'SLACK_WEBHOOK_URL')]) {
             def branch = env.GIT_BRANCH ?: 'inconnue'
             def payload = """{
   "text": "${emoji} *${status}* — ${env.JOB_NAME} #${env.BUILD_NUMBER}",
