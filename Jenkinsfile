@@ -24,6 +24,14 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    parameters {
+        booleanParam(
+            name: 'SIMULATE_FAILURE',
+            defaultValue: false,
+            description: 'Échoue volontairement à l\'étape Test pour démontrer la notification Slack d\'échec'
+        )
+    }
+
     environment {
         APP_NAME      = 'tp-jenkins-slack'
         SLACK_CRED_ID = 'slack-webhook-url'
@@ -49,6 +57,11 @@ pipeline {
         stage('Test') {
             steps {
                 sh 'mvn -B -ntp test'
+                script {
+                    if (params.SIMULATE_FAILURE) {
+                        error 'Échec simulé (SIMULATE_FAILURE=true) pour démontrer la notification Slack d\'échec'
+                    }
+                }
             }
             post {
                 always {
@@ -102,7 +115,8 @@ def notifySlack(String status, String color, String emoji) {
     // Une erreur de notification ne doit pas faire échouer un build réussi.
     catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
         withCredentials([string(credentialsId: env.SLACK_CRED_ID ?: 'slack-webhook-url', variable: 'SLACK_WEBHOOK_URL')]) {
-            def branch = env.GIT_BRANCH ?: 'inconnue'
+            def branch = (env.GIT_BRANCH ?: 'inconnue').replaceFirst('^origin/', '')
+            def duration = currentBuild.durationString.replace(' and counting', '')
             def payload = """{
   "text": "${emoji} *${status}* — ${env.JOB_NAME} #${env.BUILD_NUMBER}",
   "attachments": [
@@ -112,13 +126,13 @@ def notifySlack(String status, String color, String emoji) {
         { "title": "Projet",  "value": "${env.JOB_NAME}",              "short": true },
         { "title": "Build",   "value": "#${env.BUILD_NUMBER}",        "short": true },
         { "title": "Branche", "value": "${branch}",                   "short": true },
-        { "title": "Durée",   "value": "${currentBuild.durationString}", "short": true },
+        { "title": "Durée",   "value": "${duration}", "short": true },
         { "title": "Jenkins", "value": "<${env.BUILD_URL}|Ouvrir le build>", "short": false }
       ]
     }
   ]
 }"""
-            writeFile file: 'slack-payload.json', mimeType: 'application/json', text: payload
+            writeFile file: 'slack-payload.json', text: payload
             sh '''
                 set -e
                 response=$(curl -sS --fail-with-body -X POST \

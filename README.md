@@ -108,6 +108,21 @@ pipeline {
 
 Le détail complet se trouve dans le fichier [`Jenkinsfile`](./Jenkinsfile).
 
+Le pipeline expose un paramètre booléen `SIMULATE_FAILURE` (désactivé par défaut) :
+coché, il provoque un échec volontaire à l'étape **Test** afin de démontrer la
+notification Slack rouge (`FAILURE`). C'est ce qui permet d'obtenir la capture 6.7
+sans casser le code.
+
+```bash
+# Build normal (succès)
+curl -X POST "http://localhost:8080/job/TP-Jenkins-Slack/buildWithParameters?SIMULATE_FAILURE=false" \
+     --user "<user>:<api-token>"
+
+# Build avec échec simulé (notification Slack rouge)
+curl -X POST "http://localhost:8080/job/TP-Jenkins-Slack/buildWithParameters?SIMULATE_FAILURE=true" \
+     --user "<user>:<api-token>"
+```
+
 ### Création du job Jenkins
 
 1. **New Item** → nom `TP-Jenkins-Slack` → type **Multibranch Pipeline** (ou **Pipeline**).
@@ -139,13 +154,21 @@ Le détail complet se trouve dans le fichier [`Jenkinsfile`](./Jenkinsfile).
 
 ![Artefacts](docs/screenshots/05-artifacts.png)
 
-### 6.6 Notification Slack — succès
+### 6.6 Le paramètre `SIMULATE_FAILURE`
 
-![Slack succès](docs/screenshots/06-slack-success.png)
+![Paramètres du job](docs/screenshots/06-parametres.png)
 
-### 6.7 Notification Slack — échec (test de résilience)
+### 6.7 Notification Slack — succès
 
-![Slack échec](docs/screenshots/07-slack-failure.png)
+![Slack succès](docs/screenshots/07-slack-success.png)
+
+### 6.8 Notification Slack — échec (test de résilience)
+
+![Slack échec](docs/screenshots/08-slack-failure.png)
+
+### 6.9 Console Output — build en échec simulé
+
+![Console Output échec](docs/screenshots/09-console-failure.png)
 
 ---
 

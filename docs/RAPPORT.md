@@ -90,10 +90,18 @@ Slack ne fait pas échouer un build pourtant réussi.
 ![Tests](screenshots/04-tests-junit.png)
 
 ### 5.5 Notification Slack — succès
-![Slack succès](screenshots/06-slack-success.png)
+![Slack succès](screenshots/07-slack-success.png)
 
-### 5.6 Notification Slack — échec
-![Slack échec](screenshots/07-slack-failure.png)
+### 5.6 Le paramètre `SIMULATE_FAILURE` (capture `06-parametres.png`)
+
+### 5.7 Notification Slack — succès
+![Slack succès](screenshots/07-slack-success.png)
+
+### 5.8 Notification Slack — échec
+![Slack échec](screenshots/08-slack-failure.png)
+
+### 5.9 Console du build en échec simulé
+![Console échec](screenshots/09-console-failure.png)
 
 ## 6. Conclusion
 
