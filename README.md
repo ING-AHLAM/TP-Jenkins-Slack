@@ -1,0 +1,166 @@
+# TP Jenkins — Intégration Slack
+
+> Pipeline CI/CD Jenkins qui compile, teste et package une application Java/Maven,
+> puis notifie le résultat de la construction dans un canal Slack.
+
+- **Étudiante :** Ahlam Chiekhane
+- **Branche :** `SlackPipeLine-AhlamChiekhane`
+- **Dépôt :** https://github.com/ING-AHLAM/TP-Jenkins-Slack
+
+---
+
+## 1. Objectif du TP
+
+Mettre en place une chaîne d'intégration continue avec Jenkins qui :
+
+1. récupère le code source depuis GitHub (branche dédiée) ;
+2. compile le projet Maven (`mvn clean compile`) ;
+3. exécute les tests unitaires JUnit 5 (`mvn test`) et publie le rapport de tests ;
+4. package l'application en JAR (`mvn package`) et l'archive comme artefact Jenkins ;
+5. envoie une notification Slack (succès, échec, instable ou annulé) contenant
+   le nom du job, le numéro de build, la branche, la durée et le lien vers le build.
+
+---
+
+## 2. Architecture
+
+```text
+┌──────────────────┐   git clone    ┌──────────────────────────────┐
+│  GitHub           │ ─────────────▶ │  Jenkins (conteneur Docker)  │
+│  SlackPipeLine-…  │                │  job : TP-Jenkins-Slack     │
+└──────────────────┘                │  agent : maven:3.9.9-eclipse-│
+                                    │          temurin-21 (Docker) │
+                                    └──────────────┬───────────────┘
+                                                   │ 1. compile
+                                                   │ 2. test (JUnit)
+                                                   │ 3. package (JAR)
+                                                   │ 4. POST JSON (Incoming Webhook)
+                                                   ▼
+                                    ┌──────────────────────────────┐
+                                    │  Slack — canal #jenkins-ci   │
+                                    └──────────────────────────────┘
+```
+
+### Arborescence du dépôt
+
+```text
+TP-Jenkins-Slack/
+├── Jenkinsfile              # Pipeline déclaratif (Checkout, Build, Test, Package, Notify)
+├── pom.xml                  # Projet Maven (Java 21, JUnit 5)
+├── src/
+│   ├── main/java/ma/ensi/slacktp/App.java
+│   └── test/java/ma/ensi/slacktp/AppTest.java
+├── docs/
+│   ├── screenshots/         # Captures d'exécution du pipeline
+│   └── RAPPORT.md           # Petit rapport du TP
+├── .gitignore
+└── README.md
+```
+
+---
+
+## 3. Prérequis
+
+| Outil | Version / remarque |
+|---|---|
+| Docker | Conteneur Jenkins `myjenkins` (`jenkins/jenkins:2.528.2-jdk21`) |
+| Jenkins | 2.528.2 — plugins *Docker Pipeline*, *JUnit*, *Timestamper*, *Slack Notification* |
+| Image agent | `maven:3.9.9-eclipse-temurin-21` |
+| Compte Slack | Un workspace + une app Slack avec *Incoming Webhooks* activé |
+
+---
+
+## 4. Configuration Slack
+
+1. Créer une app Slack sur https://api.slack.com/apps → **Create New App** → *From scratch*.
+2. Activer **Incoming Webhooks** (toggle *On*), puis **Add New Webhook to Workspace**.
+3. Choisir le canal cible (ex. `#jenkins-ci`) et autoriser l'application.
+4. Copier l'URL générée : `https://hooks.slack.com/services/T.../B.../XXXX`.
+5. Dans Jenkins : **Manage Jenkins → Credentials → System → Global credentials → Add Credentials**
+   - Kind : **Secret text**
+   - ID : `slack-webhook-url`
+   - Secret : l'URL du webhook Slack
+   - Description : `Slack Incoming Webhook URL`
+
+Le Jenkinsfile lit ce credential via `withCredentials([string(...)])` : l'URL n'est jamais
+écrite en clair dans le code ni affichée dans les logs.
+
+---
+
+## 5. Pipeline Jenkins
+
+```groovy
+pipeline {
+    agent { docker { image 'maven:3.9.9-eclipse-temurin-21' ; args '-v $HOME/.m2:/root/.m2' } }
+    stages {
+        stage('Checkout') { ... }
+        stage('Build')    { sh 'mvn -B -ntp clean compile' }
+        stage('Test')     { sh 'mvn -B -ntp test' ; junit 'target/surefire-reports/TEST-*.xml' }
+        stage('Package')  { sh 'mvn -B -ntp package -DskipTests' ; archiveArtifacts 'target/*.jar' }
+    }
+    post {
+        success { notifySlack('SUCCESS', 'good',    ':white_check_mark:') }
+        failure { notifySlack('FAILURE', 'danger',  ':x:') }
+        // unstable, aborted, always ...
+    }
+}
+```
+
+Le détail complet se trouve dans le fichier [`Jenkinsfile`](./Jenkinsfile).
+
+### Création du job Jenkins
+
+1. **New Item** → nom `TP-Jenkins-Slack` → type **Multibranch Pipeline** (ou **Pipeline**).
+2. Section **Branch Sources** → **Git** → URL du dépôt GitHub → branche `SlackPipeLine-AhlamChiekhane`.
+3. **Build Configuration** → *by Jenkinsfile* (chemin `Jenkinsfile`).
+4. Enregistrer puis lancer **Scan Multibranch Pipeline Now** / **Build Now**.
+
+---
+
+## 6. Captures d'exécution
+
+### 6.1 Configuration Jenkins — credential Slack
+
+![Credential Slack](docs/screenshots/01-credential-slack.png)
+
+### 6.2 Vue d'ensemble du pipeline (Stage View)
+
+![Stage View](docs/screenshots/02-stage-view.png)
+
+### 6.3 Console Output — build réussi
+
+![Console Output succès](docs/screenshots/03-console-success.png)
+
+### 6.4 Rapport de tests JUnit
+
+![Tests JUnit](docs/screenshots/04-tests-junit.png)
+
+### 6.5 Artefact JAR archivé
+
+![Artefacts](docs/screenshots/05-artifacts.png)
+
+### 6.6 Notification Slack — succès
+
+![Slack succès](docs/screenshots/06-slack-success.png)
+
+### 6.7 Notification Slack — échec (test de résilience)
+
+![Slack échec](docs/screenshots/07-slack-failure.png)
+
+---
+
+## 7. Résultat
+
+| Étape | Statut |
+|---|---|
+| Checkout (branche `SlackPipeLine-AhlamChiekhane`) | ✅ |
+| Build (`mvn clean compile`) | ✅ |
+| Test (`mvn test` — 5 tests JUnit 5) | ✅ |
+| Package (`target/tp-jenkins-slack.jar`) | ✅ |
+| Notification Slack (succès + échec) | ✅ |
+
+---
+
+## 8. Auteur
+
+**Ahlam Chiekhane** — ENSI · Module DevOps / CI-CD · 2025-2026

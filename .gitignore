@@ -1,0 +1,15 @@
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+slack-payload.json
+logs/
+*.log
+.DS_Store
+Thumbs.db
