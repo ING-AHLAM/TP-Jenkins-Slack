@@ -3,8 +3,8 @@
 > Pipeline CI/CD Jenkins qui compile, teste et package une application Java/Maven,
 > puis notifie le résultat de la construction dans un canal Slack.
 
-- **Étudiante :** Ahlam Chiekhane
-- **Branche :** `SlackPipeLine-AhlamChiekhane`
+- **Étudiante :** Ahlam Cheikhane
+- **Branche :** `SlackPipeLine-AhlamCheikhane`
 - **Dépôt :** https://github.com/ING-AHLAM/TP-Jenkins-Slack
 
 ---
@@ -139,7 +139,7 @@ curl -X POST "http://localhost:8080/job/TP-Jenkins-Slack/buildWithParameters?SIM
 ### Création du job Jenkins
 
 1. **New Item** → nom `TP-Jenkins-Slack` → type **Multibranch Pipeline** (ou **Pipeline**).
-2. Section **Branch Sources** → **Git** → URL du dépôt GitHub → branche `SlackPipeLine-AhlamChiekhane`.
+2. Section **Branch Sources** → **Git** → URL du dépôt GitHub → branche `SlackPipeLine-AhlamCheikhane`.
 3. **Build Configuration** → *by Jenkinsfile* (chemin `Jenkinsfile`).
 4. Enregistrer puis lancer **Scan Multibranch Pipeline Now** / **Build Now**.
 
@@ -189,7 +189,7 @@ curl -X POST "http://localhost:8080/job/TP-Jenkins-Slack/buildWithParameters?SIM
 
 | Étape | Statut |
 |---|---|
-| Checkout (branche `SlackPipeLine-AhlamChiekhane`) | ✅ |
+| Checkout (branche `SlackPipeLine-AhlamCheikhane`) | ✅ |
 | Build (`mvn clean compile`) | ✅ |
 | Test (`mvn test` — 5 tests JUnit 5) | ✅ |
 | Package (`target/tp-jenkins-slack.jar`) | ✅ |
@@ -199,4 +199,4 @@ curl -X POST "http://localhost:8080/job/TP-Jenkins-Slack/buildWithParameters?SIM
 
 ## 8. Auteur
 
-**Ahlam Chiekhane** — ENSI · Module DevOps / CI-CD · 2025-2026
+**Ahlam Cheikhane** — ENSI · Module DevOps / CI-CD · 2025-2026

@@ -1,7 +1,7 @@
 # Rapport — TP Jenkins : Intégration Slack
 
-**Étudiante :** Ahlam Chiekhane
-**Branche :** `SlackPipeLine-AhlamChiekhane`
+**Étudiante :** Ahlam Cheikhane
+**Branche :** `SlackPipeLine-AhlamCheikhane`
 **Dépôt :** https://github.com/ING-AHLAM/TP-Jenkins-Slack
 
 ---
@@ -50,7 +50,7 @@ Le pipeline est découpé en 4 étapes et utilise un bloc `post` :
 
 | Étape | Commande / action | Résultat |
 |---|---|---|
-| **Checkout** | `checkout scm` + affichage du dernier commit | Code de la branche `SlackPipeLine-AhlamChiekhane` |
+| **Checkout** | `checkout scm` + affichage du dernier commit | Code de la branche `SlackPipeLine-AhlamCheikhane` |
 | **Build** | `mvn -B -ntp clean compile` | Classes compilées dans `target/classes` |
 | **Test** | `mvn -B -ntp test` + `junit` | 5 tests verts, rapport publié |
 | **Package** | `mvn -B -ntp package -DskipTests`, `archiveArtifacts`, `java -jar` | JAR `target/tp-jenkins-slack.jar` archivé |
@@ -76,7 +76,7 @@ l'étape **Test** pour démontrer la notification rouge sans modifier le code.
 |---|---|
 | Le conteneur Jenkins n'avait pas le plugin Slack | Installation du plugin via l'API Jenkins (`/pluginManager/installNecessaryPlugins`) puis redémarrage du conteneur |
 | Le plugin Slack 795 fonctionne avec un **bot token** (`xoxb-…`) et non avec un simple webhook | Création d'une application Slack avec le scope `chat:write`, invitation du bot dans le canal et configuration du token dans Jenkins |
-| Le checkout Git depuis un dépôt local `file://` est bloqué par le plugin Git | Le job pointe directement sur le dépôt GitHub de la branche `SlackPipeLine-AhlamChiekhane` |
+| Le checkout Git depuis un dépôt local `file://` est bloqué par le plugin Git | Le job pointe directement sur le dépôt GitHub de la branche `SlackPipeLine-AhlamCheikhane` |
 | Le port du conteneur Jenkins a changé après redémarrage | Vérification avec `docker ps` et mise à jour de l'URL Jenkins (`http://localhost:8080/`) |
 | Un échec de notification ne doit pas masquer le résultat du build | `catchError` autour de `slackSend` + `failOnError: false` |
 
