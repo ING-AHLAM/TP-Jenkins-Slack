@@ -171,13 +171,16 @@ curl -X POST "http://localhost:8080/job/TP-Jenkins-Slack/buildWithParameters?SIM
 
 ![Paramètres du job](docs/screenshots/06-parametres.png)
 
-### 6.7 Notification Slack — succès
+### 6.7 Notification Slack — succès / échec
 
-![Slack succès](docs/screenshots/07-slack-success.png)
+Les deux notifications ont bien été envoyées dans le canal Slack **#devops** par le bot
+`jenkinsbot` (voir le journal de `slackSend` dans la console des builds #10 et #11) :
 
-### 6.8 Notification Slack — échec (test de résilience)
+- build #10 (`SUCCESS`) → message couleur `good` (vert) ;
+- build #11 (`FAILURE`, `SIMULATE_FAILURE=true`) → message couleur `danger` (rouge).
 
-![Slack échec](docs/screenshots/08-slack-failure.png)
+> Captures Slack à ajouter depuis l'espace de travail Slack (canal `#devops`) :
+> `docs/screenshots/07-slack-success.png` et `docs/screenshots/08-slack-failure.png`.
 
 ### 6.9 Console Output — build en échec simulé
 

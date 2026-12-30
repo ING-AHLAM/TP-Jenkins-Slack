@@ -103,11 +103,11 @@ l'étape **Test** pour démontrer la notification rouge sans modifier le code.
 ### 5.6 Le paramètre `SIMULATE_FAILURE`
 ![Paramètres](screenshots/06-parametres.png)
 
-### 5.7 Notification Slack — succès
-![Slack succès](screenshots/07-slack-success.png)
-
-### 5.8 Notification Slack — échec
-![Slack échec](screenshots/08-slack-failure.png)
+### 5.7 Notifications Slack (succès et échec)
+Les notifications ont été reçues dans le canal `#devops` (build #10 : message vert `good` ;
+build #11 avec `SIMULATE_FAILURE=true` : message rouge `danger`).
+Captures à ajouter depuis Slack : `docs/screenshots/07-slack-success.png` et
+`docs/screenshots/08-slack-failure.png`.
 
 ### 5.9 Console du build en échec simulé
 ![Console échec](screenshots/09-console-failure.png)
