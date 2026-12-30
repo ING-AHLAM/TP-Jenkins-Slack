@@ -187,6 +187,11 @@ curl -X POST "http://localhost:8080/job/TP-Jenkins-Slack/buildWithParameters?SIM
 
 ## 7. Résultat
 
+Dernières exécutions sur la branche `SlackPipeLine-AhlamCheikhane` (commit `6c35945`) :
+
+- **Build #10** : `SUCCESS` (5 min 5 s) — 5 tests JUnit 5 réussis, JAR archivé, notification Slack `good` envoyée dans `#devops`.
+- **Build #11** : `FAILURE` volontaire (`SIMULATE_FAILURE=true`, 1 min 44 s) — notification Slack `danger` envoyée dans `#devops`.
+
 | Étape | Statut |
 |---|---|
 | Checkout (branche `SlackPipeLine-AhlamCheikhane`) | ✅ |
